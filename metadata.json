@@ -1,0 +1,6 @@
+{
+  "name": "Buka Akun XTB Indonesia",
+  "description": "Platform investasi pasar saham Amerika Serikat tanpa komisi di mobile dan desktop. Resmi, aman, dan berizin Bappebti.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
