@@ -26,7 +26,8 @@ import {
   Globe,
   ExternalLink,
   FileText,
-  Volume2
+  Volume2,
+  Search
 } from "lucide-react";
 
 // Types for Stock Data
@@ -147,7 +148,8 @@ export default function App() {
   const [otherBrokerCommission, setOtherBrokerCommission] = useState<number>(0.25); // in %
 
   // Interaction States
-  const [activeFaq, setActiveFaq] = useState<number | null>(null);
+  const [activeFaq, setActiveFaq] = useState<string | null>(null);
+  const [faqSearchQuery, setFaqSearchQuery] = useState<string>("");
   const [selectedGuideStep, setSelectedGuideStep] = useState<number>(0);
   
   // Custom WhatsApp Message Generator State
@@ -1317,7 +1319,7 @@ export default function App() {
       {/* Frequently Asked Questions */}
       <section id="faq-sec" className="py-16 bg-white border-b border-slate-250">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-12">
+          <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-blue-600 text-xs font-extrabold uppercase tracking-widest">FAQ / INFORMASI LENGKAP</span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 font-plus">Pertanyaan Seputar Akun XTB Saham</h2>
             <p className="text-slate-500 text-xs sm:text-sm mt-3">
@@ -1325,42 +1327,140 @@ export default function App() {
             </p>
           </div>
 
-          <div className="space-y-3">
-            {faqs.map((faq, idx) => (
-              <div
-                key={idx}
-                className="bg-white rounded-lg border border-slate-200 overflow-hidden"
-              >
+          {/* Interactive Search Bar for FAQs */}
+          <div className="max-w-xl mx-auto mb-8 relative">
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <Search className="w-4.5 h-4.5 text-slate-400" />
+              </span>
+              <input
+                type="text"
+                placeholder="Cari pertanyaan, izin Bappebti, biaya komisi, deposit..."
+                value={faqSearchQuery}
+                onChange={(e) => setFaqSearchQuery(e.target.value)}
+                className="w-full bg-slate-50/70 border border-slate-200 focus:border-blue-500 focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-12 py-3 outline-none transition-all duration-200 shadow-2xs"
+              />
+              {faqSearchQuery && (
                 <button
                   type="button"
-                  onClick={() => setActiveFaq(activeFaq === idx ? null : idx)}
-                  className="w-full flex justify-between items-center p-4 text-left hover:bg-slate-50 transition outline-none"
+                  onClick={() => setFaqSearchQuery("")}
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 font-bold text-xs"
                 >
-                  <span className="text-slate-800 font-bold text-xs sm:text-sm pr-4 flex items-start gap-2.5">
-                    <HelpCircle className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                    <span>{faq.q}</span>
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${activeFaq === idx ? "transform rotate-180 text-blue-600" : ""}`}
-                  />
+                  Batal
                 </button>
+              )}
+            </div>
 
-                <AnimatePresence initial={false}>
-                  {activeFaq === idx && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <div className="px-10 pb-4 pt-1 text-xs sm:text-sm text-slate-500 leading-relaxed border-t border-slate-100">
-                        {faq.a}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+            {/* Helper Tag Badges for Fast Filtering */}
+            <div className="flex flex-wrap items-center gap-2 mt-3 justify-center">
+              <span className="text-[10px] text-slate-400 uppercase font-bold mr-1">Rekomendasi kata kunci:</span>
+              {[
+                { label: "Bappebti", query: "Bappebti" },
+                { label: "Bebas Komisi", query: "Komisi" },
+                { label: "Minimal Deposit", query: "depo" },
+                { label: "WhatsApp", query: "WhatsApp" },
+                { label: "Mobile App", query: "Aplikasi" }
+              ].map((rec, rIdx) => (
+                <button
+                  key={rIdx}
+                  type="button"
+                  onClick={() => setFaqSearchQuery(rec.query)}
+                  className={`text-[10px] px-2.5 py-0.5 rounded-full font-medium transition-all ${faqSearchQuery.toLowerCase() === rec.query.toLowerCase() ? "bg-blue-600 text-white shadow-xs" : "bg-slate-100 hover:bg-slate-200 text-slate-600"}`}
+                >
+                  {rec.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Quick Summary Counts */}
+            {faqSearchQuery && (
+              <div className="text-center mt-3">
+                <span className="inline-block bg-blue-50 text-blue-700 text-[10px] font-bold px-3 py-1 rounded-full border border-blue-100">
+                  Ditemukan {faqs.filter(f => f.q.toLowerCase().includes(faqSearchQuery.toLowerCase()) || f.a.toLowerCase().includes(faqSearchQuery.toLowerCase())).length} hasil untuk "{faqSearchQuery}"
+                </span>
               </div>
-            ))}
+            )}
+          </div>
+
+          <div>
+            {(() => {
+              const filtered = faqs.filter(faq => 
+                faq.q.toLowerCase().includes(faqSearchQuery.toLowerCase()) || 
+                faq.a.toLowerCase().includes(faqSearchQuery.toLowerCase())
+              );
+              
+              if (filtered.length === 0) {
+                return (
+                  <div className="text-center py-10 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 max-w-xl mx-auto animate-fade-in">
+                    <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <HelpCircle className="w-6 h-6 text-slate-400" />
+                    </div>
+                    <h4 className="text-sm font-bold text-slate-800">Pertanyaan Tidak Ditemukan</h4>
+                    <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                      Kami tidak menemukan dokumen seputar katakunci <code className="bg-slate-150 px-1.5 py-0.5 rounded font-mono font-semibold text-rose-600">"{faqSearchQuery}"</code>. Gunakan tombol di bawah untuk meminta bantuan langsung ke admin kami.
+                    </p>
+                    <div className="mt-4 flex items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setFaqSearchQuery("")}
+                        className="text-xs font-bold text-slate-600 hover:text-slate-800 underline px-3 py-1.5"
+                      >
+                        Reset Pencarian
+                      </button>
+                      <a
+                        href={getWaLink()}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm transition animate-bounce_slow"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 fill-white" />
+                        Tanya via WhatsApp
+                      </a>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-3">
+                  {filtered.map((faq, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs hover:border-slate-300 transition-all duration-200"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setActiveFaq(activeFaq === faq.q ? null : faq.q)}
+                        className="w-full flex justify-between items-center p-4 text-left hover:bg-slate-50/50 transition outline-none"
+                      >
+                        <span className="text-slate-800 font-bold text-xs sm:text-sm pr-4 flex items-start gap-2.5">
+                          <HelpCircle className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                          <span>{faq.q}</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${activeFaq === faq.q ? "transform rotate-180 text-blue-600" : ""}`}
+                        />
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {activeFaq === faq.q && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                          >
+                            <div className="px-10 pb-4 pt-1 text-xs sm:text-sm text-slate-500 leading-relaxed border-t border-slate-100">
+                              {faq.a}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
 
         </div>
